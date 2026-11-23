@@ -32,6 +32,11 @@ jobs:
         id: tag
         run: echo "tag=$(date +%Y.%m.%d).${{ github.run_number }}" >> "$GITHUB_OUTPUT"
 
+      - name: Decode .env
+        env:
+          DOT_ENV: ${{ secrets.DOT_ENV }}
+        run: printf '%s' "$DOT_ENV" | base64 -d > "$RUNNER_TEMP/portal.env"
+
       - name: Build and push Docker image
         uses: docker/build-push-action@v6
         with:
@@ -42,10 +47,8 @@ jobs:
             ${{ env.IMAGE }}:${{ steps.tag.outputs.tag }}
             ${{ env.IMAGE }}:latest
           build-args: |
-            VITE_KEYGEN_HOST=${{ secrets.KEYGEN_HOST }}
-            VITE_KEYGEN_MODE=${{ secrets.KEYGEN_MODE }}
             VITE_KEYGEN_VERSION=${{ steps.tag.outputs.tag }}
-            VITE_KEYGEN_ACCOUNT_ID=${{ secrets.KEYGEN_ACCOUNT_ID }}
-            VITE_KEYGEN_EDITION=${{ secrets.KEYGEN_EDITION }}
+          secret-files: |
+            dotenv=${{ runner.temp }}/portal.env
           cache-from: type=gha
           cache-to: type=gha,mode=max

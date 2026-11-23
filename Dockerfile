@@ -12,13 +12,9 @@ COPY index.html vite.config.ts tsconfig*.json env.d.ts components.json ./
 COPY public ./public
 COPY src ./src
 
-ARG VITE_KEYGEN_HOST
-ARG VITE_KEYGEN_MODE
 ARG VITE_KEYGEN_VERSION
-ARG VITE_KEYGEN_ACCOUNT_ID
-ARG VITE_KEYGEN_EDITION
 
-RUN pnpm build
+RUN --mount=type=secret,id=dotenv,target=/app/.env pnpm build
 
 FROM nginx:1.29.5-alpine
 

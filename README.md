@@ -22,14 +22,11 @@ Actions에서 **Create and publish a Docker image**를 수동 실행하면 `ghcr
 - 태그: `latest`, `YYYY.MM.DD.<실행번호>`
 - 플랫폼: `linux/amd64`
 
-저장소 **Settings → Secrets and variables → Actions**에 아래 시크릿을 등록해야 합니다.
+빌드에 쓸 `.env`를 base64로 인코딩해 `DOT_ENV` 시크릿 하나로 등록합니다. `VITE_KEYGEN_VERSION`은 워크플로가 이미지 태그로 넣어 주므로 생략합니다.
 
-| 시크릿 | 빌드 인자 |
-|---|---|
-| `KEYGEN_HOST` | `VITE_KEYGEN_HOST` |
-| `KEYGEN_MODE` | `VITE_KEYGEN_MODE` |
-| `KEYGEN_ACCOUNT_ID` | `VITE_KEYGEN_ACCOUNT_ID` |
-| `KEYGEN_EDITION` | `VITE_KEYGEN_EDITION` |
+```bash
+gh secret set DOT_ENV -R <owner>/<repo> --body "$(base64 -w0 .env)"
+```
 
 ## 실행
 
@@ -60,9 +57,7 @@ pnpm dev
 
 ```bash
 docker build -t keygen-portal \
-  --build-arg VITE_KEYGEN_HOST=api.example.com \
-  --build-arg VITE_KEYGEN_MODE=singleplayer \
-  --build-arg VITE_KEYGEN_ACCOUNT_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx \
+  --secret id=dotenv,src=.env \
   --build-arg VITE_KEYGEN_VERSION=local \
   .
 ```
