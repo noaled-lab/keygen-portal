@@ -1,80 +1,68 @@
-<a href="https://keygen.sh?ref=keygen-portal">
-  <div>
-    <img src="https://keygen.sh/images/logo-pill.png" width="200" alt="Keygen">
-  </div>
-</a>
-<br>
-
-[![Portal CI](https://github.com/keygen-sh/keygen-portal/actions/workflows/test.yml/badge.svg)](https://github.com/keygen-sh/keygen-portal/actions)
-[![Discord Community](https://img.shields.io/badge/discord-community-blue)][discord]
-
 # Keygen Portal
 
-## Developing
+[Keygen Portal](https://github.com/keygen-sh/keygen-portal) 포크입니다. 포털을 Docker 이미지로 빌드해 배포할 수 있도록 `Dockerfile`과 이미지 빌드 워크플로를 추가했습니다.
+원본 README는 [README.old.md](README.old.md)에 있습니다.
 
-### Environment
+## 설정값
 
-```sh
-VITE_KEYGEN_ACCOUNT_ID=1d6c6f07-6caf-4274-933c-9a360f0d03a2
-VITE_KEYGEN_EDITION=CE
-VITE_KEYGEN_MODE=singleplayer
-VITE_KEYGEN_HOST=api.keygen.localhost
-VITE_KEYGEN_VERSION=1.8
+Vite 앱이라 설정값은 **빌드할 때** 이미지 안에 들어갑니다. 컨테이너 실행 시 환경변수로는 바꿀 수 없으므로, 값을 바꾸면 이미지를 다시 빌드해야 합니다.
+
+| 변수 | 필수 | 예시 | 설명 |
+|---|---|---|---|
+| `VITE_KEYGEN_HOST` | O | `api.example.com` | Keygen API 호스트. 스킴 없이 적으면 `https://`가 붙습니다. |
+| `VITE_KEYGEN_MODE` | O | `singleplayer` | API의 `KEYGEN_MODE`와 같은 값 |
+| `VITE_KEYGEN_ACCOUNT_ID` | O | `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx` | API의 `KEYGEN_ACCOUNT_ID`와 같은 UUID (singleplayer) |
+| `VITE_KEYGEN_VERSION` | O | `2026.01.01.1` | CI에서 이미지 태그로 자동 입력 |
+| `VITE_KEYGEN_EDITION` | | `CE` | 생략하면 CE |
+
+## 이미지 빌드 (GitHub Actions)
+
+`master`에 push하거나 Actions에서 **Create and publish a Docker image**를 수동 실행하면 `ghcr.io/<owner>/<repo>`로 이미지를 올립니다.
+
+- 태그: `latest`, `YYYY.MM.DD.<실행번호>`
+- 플랫폼: `linux/amd64`
+
+저장소 **Settings → Secrets and variables → Actions**에 아래 시크릿을 등록해야 합니다.
+
+| 시크릿 | 빌드 인자 |
+|---|---|
+| `KEYGEN_HOST` | `VITE_KEYGEN_HOST` |
+| `KEYGEN_MODE` | `VITE_KEYGEN_MODE` |
+| `KEYGEN_ACCOUNT_ID` | `VITE_KEYGEN_ACCOUNT_ID` |
+| `KEYGEN_EDITION` | `VITE_KEYGEN_EDITION` |
+
+## 실행
+
+이미지는 nginx로 정적 파일을 80번 포트에서 제공합니다. HTTPS는 앞단 리버스 프록시에서 처리합니다.
+
+```bash
+docker run -d -p 8080:80 ghcr.io/<owner>/<repo>:latest
 ```
 
-### Setup
+## 로컬 개발
 
-To install dependencies, run:
+프로젝트 루트에 `.env`를 만듭니다.
+
+```sh
+VITE_KEYGEN_HOST=api.example.com
+VITE_KEYGEN_MODE=singleplayer
+VITE_KEYGEN_ACCOUNT_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+VITE_KEYGEN_VERSION=dev
+VITE_KEYGEN_EDITION=CE
+```
 
 ```bash
 pnpm install
+pnpm dev
 ```
 
-### Running
-
-To start the app, run:
+로컬에서 이미지를 직접 빌드하려면:
 
 ```bash
-pnpm run dev
+docker build -t keygen-portal \
+  --build-arg VITE_KEYGEN_HOST=api.example.com \
+  --build-arg VITE_KEYGEN_MODE=singleplayer \
+  --build-arg VITE_KEYGEN_ACCOUNT_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx \
+  --build-arg VITE_KEYGEN_VERSION=local \
+  .
 ```
-
-### Testing
-
-To run the test suite, run:
-
-```bash
-pnpm run test
-```
-
-## License
-
-Portal is licensed under the [Apache 2.0][alv2] license. "Keygen" and related
-marks are trademarks of Keygen LLC, and therefore, these marks may not be used
-in derivative forks intended for redistribution.
-
-## Contributing
-
-If you discover an issue, or are interested in a new feature, please open an
-issue. If you want to contribute code, feel free to open a pull request. If the
-PR is substantial, it may be beneficial to open an issue beforehand to discuss.
-
-The CLA is available [here][cla].
-
-## Security
-
-We take security at Keygen very seriously. We try to perform annual pen-tests
-on our code bases and infrastructure. In addition, we regularly perform both
-internal and external code audits.
-
-If you believe you've found a vulnerability, please see our [`SECURITY.md`](https://github.com/keygen-sh/keygen-portal/blob/master/SECURITY.md)
-file.
-
-## Is it any good?
-
-[Yes.](https://news.ycombinator.com/item?id=3067434)
-
-[support]: mailto:support@keygen.sh
-[discord]: https://discord.gg/TRrhSaWSsN
-[sales]: mailto:sales@keygen.sh
-[alv2]: https://github.com/keygen-sh/keygen-portal/blob/master/LICENSE.md
-[cla]: https://keygen.sh/cla/
