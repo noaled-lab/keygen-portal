@@ -17,7 +17,7 @@ Vite 앱이라 설정값은 **빌드할 때** 이미지 안에 들어갑니다. 
 
 ## 이미지 빌드 (GitHub Actions)
 
-`master`에 push하거나 Actions에서 **Create and publish a Docker image**를 수동 실행하면 `ghcr.io/<owner>/<repo>`로 이미지를 올립니다.
+Actions에서 **Create and publish a Docker image**를 수동 실행하면 `ghcr.io/<owner>/<repo>`로 이미지를 올립니다.
 
 - 태그: `latest`, `YYYY.MM.DD.<실행번호>`
 - 플랫폼: `linux/amd64`
