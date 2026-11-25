@@ -12,7 +12,7 @@ Vite 앱이라 설정값은 **빌드할 때** 이미지 안에 들어갑니다. 
 | `VITE_KEYGEN_HOST` | O | `api.example.com` | Keygen API 호스트. 스킴 없이 적으면 `https://`가 붙습니다. |
 | `VITE_KEYGEN_MODE` | O | `singleplayer` | API의 `KEYGEN_MODE`와 같은 값 |
 | `VITE_KEYGEN_ACCOUNT_ID` | O | `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx` | API의 `KEYGEN_ACCOUNT_ID`와 같은 UUID (singleplayer) |
-| `VITE_KEYGEN_VERSION` | O | `2026.01.01.1` | CI에서 이미지 태그로 자동 입력 |
+| `VITE_KEYGEN_VERSION` | O | `1.8` | 요청할 Keygen API 버전 (`Keygen-Version` 헤더). API가 지원하는 버전이어야 하며, 이미지 태그가 아닙니다. CI에서는 `1.8`로 고정 |
 | `VITE_KEYGEN_EDITION` | | `CE` | 생략하면 CE |
 
 ## 이미지 빌드 (GitHub Actions)
@@ -22,7 +22,7 @@ Actions에서 **Create and publish a Docker image**를 수동 실행하면 `ghcr
 - 태그: `latest`, `YYYY.MM.DD.<실행번호>`
 - 플랫폼: `linux/amd64`
 
-빌드에 쓸 `.env`를 base64로 인코딩해 `DOT_ENV` 시크릿 하나로 등록합니다. `VITE_KEYGEN_VERSION`은 워크플로가 이미지 태그로 넣어 주므로 생략합니다.
+빌드에 쓸 `.env`를 base64로 인코딩해 `DOT_ENV` 시크릿 하나로 등록합니다. `VITE_KEYGEN_VERSION`은 워크플로가 `1.8`로 넣어 주므로 생략합니다.
 
 ```bash
 gh secret set DOT_ENV -R <owner>/<repo> --body "$(base64 -w0 .env)"
@@ -44,7 +44,7 @@ docker run -d -p 8080:80 ghcr.io/<owner>/<repo>:latest
 VITE_KEYGEN_HOST=api.example.com
 VITE_KEYGEN_MODE=singleplayer
 VITE_KEYGEN_ACCOUNT_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
-VITE_KEYGEN_VERSION=dev
+VITE_KEYGEN_VERSION=1.8
 VITE_KEYGEN_EDITION=CE
 ```
 
@@ -58,6 +58,6 @@ pnpm dev
 ```bash
 docker build -t keygen-portal \
   --secret id=dotenv,src=.env \
-  --build-arg VITE_KEYGEN_VERSION=local \
+  --build-arg VITE_KEYGEN_VERSION=1.8 \
   .
 ```

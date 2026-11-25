@@ -47,7 +47,7 @@ jobs:
             ${{ env.IMAGE }}:${{ steps.tag.outputs.tag }}
             ${{ env.IMAGE }}:latest
           build-args: |
-            VITE_KEYGEN_VERSION=${{ steps.tag.outputs.tag }}
+            VITE_KEYGEN_VERSION=1.8
           secret-files: |
             dotenv=${{ runner.temp }}/portal.env
           cache-from: type=gha
