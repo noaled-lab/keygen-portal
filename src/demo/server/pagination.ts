@@ -2,11 +2,11 @@ import type { MockContext } from "./context"
 import { fail, invalidParameter } from "./errors"
 import { isUuid } from "./ids"
 import { newestFirst } from "./store"
-import type { MockRow } from "./types"
+import type { Link, MockRow } from "./types"
 
 export interface MockPage<T> {
   data: T[]
-  links: Record<string, string | null>
+  links: Link
 }
 
 const DEFAULT_LIMIT = 10
@@ -37,6 +37,13 @@ function pageLink(ctx: MockContext, cursor: string, size: number): string {
   return `${ctx.path}?${query.toString()}`
 }
 
+function numberLink(ctx: MockContext, number: number, size: number): string {
+  const query = new URLSearchParams(ctx.query)
+  query.set("page[number]", String(number))
+  query.set("page[size]", String(size))
+  return `${ctx.path}?${query.toString()}`
+}
+
 export function paginateMock<T>(
   ctx: MockContext,
   rows: MockRow[],
@@ -57,6 +64,30 @@ export function paginateMock<T>(
     "page[size]",
     DEFAULT_LIMIT,
   )
+
+  // offset pagination, which (unlike keyset) reports a total count
+  if (ctx.query.has("page[number]")) {
+    const number = parseBounded(
+      ctx.query.get("page[number]"),
+      "page[number]",
+      1,
+    )
+    const pages = Math.ceil(sorted.length / size)
+    const start = (number - 1) * size
+
+    return {
+      data: sorted.slice(start, start + size).map(serialize),
+      links: {
+        self: numberLink(ctx, number, size),
+        prev: number > 1 ? numberLink(ctx, number - 1, size) : null,
+        next: number < pages ? numberLink(ctx, number + 1, size) : null,
+        first: numberLink(ctx, 1, size),
+        last: numberLink(ctx, Math.max(pages, 1), size),
+        meta: { pages, count: sorted.length },
+      },
+    }
+  }
+
   const cursor = ctx.query.get("page[cursor]") ?? ""
 
   let start = 0

@@ -36,7 +36,7 @@ export interface MockResource {
 export interface MockDocument {
   data?: unknown
   included?: MockResource[]
-  links?: Record<string, string | null>
+  links?: Record<string, string | null> | Link
   meta?: Record<string, unknown>
   errors?: MockApiError[]
 }

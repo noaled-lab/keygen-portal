@@ -1,4 +1,4 @@
-import { useState, useRef, useMemo, KeyboardEvent } from "react"
+import { useState, useRef, useMemo, KeyboardEvent, ClipboardEvent } from "react"
 import { useFormContext, useWatch } from "react-hook-form"
 
 import { cn } from "@/lib/utils"
@@ -22,6 +22,8 @@ interface TagInputProps {
   options?: string[]
   placeholder?: string
   delimiters?: string[]
+  // split pasted text on newlines, whitespace and commas into separate tags
+  splitOnPaste?: boolean
   disabled?: boolean
   autoFocus?: boolean
   className?: string
@@ -32,6 +34,7 @@ export default function TagInput({
   options,
   placeholder = "Add item...",
   delimiters = ["Enter", "Tab", ","],
+  splitOnPaste = false,
   disabled,
   autoFocus,
   className,
@@ -63,6 +66,26 @@ export default function TagInput({
     setDraft("")
   }
 
+  const addMany = (values: string[]) => {
+    const next = [...tags]
+    for (const value of values) {
+      const trimmed = value.trim()
+      if (trimmed && !next.includes(trimmed)) next.push(trimmed)
+    }
+    setValue(name, next, { shouldValidate: true })
+    setDraft("")
+  }
+
+  const handlePaste = (e: ClipboardEvent<HTMLInputElement>) => {
+    if (!splitOnPaste) return
+
+    const values = e.clipboardData.getData("text").split(/[\s,]+/)
+    if (values.filter(Boolean).length < 2) return
+
+    e.preventDefault()
+    addMany([draft, ...values])
+  }
+
   const remove = (value: string) => {
     setValue(
       name,
@@ -89,7 +112,7 @@ export default function TagInput({
   return (
     <Popover
       modal
-      open={!disabled && open}
+      open={!disabled && open && !!options}
       onOpenChange={(value) => setOpen(value)}
     >
       <PopoverTrigger asChild>
@@ -129,6 +152,7 @@ export default function TagInput({
               if (!open) setOpen(true)
             }}
             onKeyDown={handleKey}
+            onPaste={handlePaste}
           />
         </div>
       </PopoverTrigger>

@@ -70,7 +70,7 @@ interface PolicyPlan {
   attributes: Partial<PolicyAttributes>
 }
 
-const SERVER_DEFAULTS: Omit<PolicyAttributes, "name"> = {
+export const SERVER_DEFAULTS: Omit<PolicyAttributes, "name"> = {
   duration: null,
   strict: false,
   floating: false,

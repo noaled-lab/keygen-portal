@@ -279,6 +279,7 @@ registerMockDestroyer(TYPE, (ctx, row) => {
     "licenses",
     (license) => license.refs.policy?.id === row.id,
   )
+  destroyMockWhere(ctx, "keys", (key) => key.refs.policy?.id === row.id)
   for (const join of policyEntitlements().where(
     (candidate) => candidate.refs.policy?.id === row.id,
   )) {

@@ -28,6 +28,9 @@ export { policies }
 import * as licenses from "./licenses"
 export { licenses }
 
+import * as keys from "./keys"
+export { keys }
+
 import * as analytics from "./analytics"
 export { analytics }
 

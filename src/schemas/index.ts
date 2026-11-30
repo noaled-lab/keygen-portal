@@ -48,3 +48,6 @@ export { Auth }
 
 import * as Tokens from "./tokens"
 export { Tokens }
+
+import * as Keys from "./keys"
+export { Keys }
