@@ -416,6 +416,12 @@ export default function PolicyDetails() {
                   )}
                 </CollapsibleCard>
 
+                {policy.attributes.usePool && (
+                  <Can permission="key.read">
+                    <Policies.KeyPool policy={policy} />
+                  </Can>
+                )}
+
                 <CollapsibleCard title="Relationships">
                   <div className="grid gap-4">
                     <Attribute.Field
