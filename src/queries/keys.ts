@@ -68,7 +68,7 @@ export function useCountPolicyKeys(
 export function useCreatePolicyKey(policyId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation<Key, APIError, Schemas.Keys.CreateValues>({
+  return useMutation<Key, APIError, Schemas.Keys.CreateKeyValues>({
     mutationFn: async (values) => {
       const response = await keygen.keys.create({ policyId, values })
 

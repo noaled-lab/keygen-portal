@@ -9,7 +9,7 @@ config.validate()
 
 interface CreateProps {
   policyId: string
-  values: Schemas.Keys.CreateValues
+  values: Schemas.Keys.CreateKeyValues
 }
 
 export default async function create({
