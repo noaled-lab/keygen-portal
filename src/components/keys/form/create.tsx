@@ -1,5 +1,5 @@
-import { useCallback } from "react"
-import { useForm } from "react-hook-form"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 
 import {
@@ -40,18 +40,52 @@ export default function CreateKeyForm({
   open,
   onOpenChange,
 }: CreateKeyFormProps) {
+  // keys the server refused stay in the field, flagged with their reason,
+  // until they're removed from the list
+  const [rejected, setRejected] = useState<Schemas.Keys.RejectedKeys>({})
+  const rejectedRef = useRef(rejected)
+  rejectedRef.current = rejected
+
   const form = useForm<
     Schemas.Keys.CreateFormValues,
     unknown,
     Schemas.Keys.CreateValues
   >({
-    resolver: zodResolver(Schemas.Keys.CreateSchema),
+    resolver: (values, context, options) =>
+      zodResolver(Schemas.Keys.createSchema(rejectedRef.current))(
+        values,
+        context,
+        options,
+      ),
     mode: "onChange",
     defaultValues: {
       keys: [],
     },
   })
   const createKey = useCreatePolicyKey(policyId)
+
+  const keys = useWatch({ control: form.control, name: "keys" })
+  const { invalid } = useMemo(
+    () => Schemas.Keys.findKeyIssues(keys ?? [], rejected),
+    [keys, rejected],
+  )
+
+  // forget a rejection once its key is removed, so it can be entered again
+  useEffect(() => {
+    const subscription = form.watch(({ keys: current }) => {
+      setRejected((prev) => {
+        const kept = Object.fromEntries(
+          Object.entries(prev).filter(([key]) => current?.includes(key)),
+        )
+
+        return Object.keys(kept).length === Object.keys(prev).length
+          ? prev
+          : kept
+      })
+    })
+
+    return () => subscription.unsubscribe()
+  }, [form])
 
   const handleSubmit = useCallback(
     async ({ keys }: Schemas.Keys.CreateValues) => {
@@ -67,27 +101,22 @@ export default function CreateKeyForm({
               : `${created.length} keys added to pool`,
           variant: "success",
         })
+        setRejected({})
         form.reset()
         return
       }
 
-      // keep only the failed keys, with the reason each one failed
-      const failed = errors.map(({ index, reason }) => ({
-        key: keys[index],
-        reason: capitalize(reason.detail ?? reason.message),
-      }))
-
-      form.setValue(
-        "keys",
-        failed.map(({ key }) => key),
+      // keep only the failed keys, each flagged with the reason it failed
+      const failed: Schemas.Keys.RejectedKeys = Object.fromEntries(
+        errors.map(({ index, reason }) => [
+          keys[index],
+          capitalize(reason.detail ?? reason.message),
+        ]),
       )
-      form.setError("keys", {
-        type: "manual",
-        message:
-          keys.length === 1
-            ? failed[0].reason
-            : failed.map(({ key, reason }) => `${key}: ${reason}`).join("\n"),
-      })
+
+      rejectedRef.current = failed
+      setRejected(failed)
+      form.setValue("keys", Object.keys(failed), { shouldValidate: true })
 
       if (keys.length === 1) {
         toast({ message: "Failed to add key", variant: "error" })
@@ -135,6 +164,8 @@ export default function CreateKeyForm({
                       placeholder="Enter a key and press Enter..."
                       delimiters={["Enter", "Tab"]}
                       splitOnPaste
+                      allowDuplicates
+                      isTagInvalid={(index) => invalid.has(index)}
                       autoFocus
                       className="font-mono"
                     />
