@@ -24,8 +24,11 @@ interface TagInputProps {
   delimiters?: string[]
   // split pasted text on newlines, whitespace and commas into separate tags
   splitOnPaste?: boolean
-  // called instead of silently ignoring a value that is already a tag
-  onDuplicate?: (value: string) => void
+  // keep repeated values as their own tags instead of dropping them,
+  // so the form can flag them (see isTagInvalid)
+  allowDuplicates?: boolean
+  // marks the tag at an index as invalid, shown as a destructive badge
+  isTagInvalid?: (index: number) => boolean
   disabled?: boolean
   autoFocus?: boolean
   className?: string
@@ -37,7 +40,8 @@ export default function TagInput({
   placeholder = "Add item...",
   delimiters = ["Enter", "Tab", ","],
   splitOnPaste = false,
-  onDuplicate,
+  allowDuplicates = false,
+  isTagInvalid,
   disabled,
   autoFocus,
   className,
@@ -64,11 +68,7 @@ export default function TagInput({
 
   const add = (value: string) => {
     const trimmed = value.trim()
-    if (!trimmed) return
-    if (tags.includes(trimmed)) {
-      onDuplicate?.(trimmed)
-      return
-    }
+    if (!trimmed || (!allowDuplicates && tags.includes(trimmed))) return
     setValue(name, [...tags, trimmed], { shouldValidate: true })
     setDraft("")
   }
@@ -77,7 +77,9 @@ export default function TagInput({
     const next = [...tags]
     for (const value of values) {
       const trimmed = value.trim()
-      if (trimmed && !next.includes(trimmed)) next.push(trimmed)
+      if (trimmed && (allowDuplicates || !next.includes(trimmed))) {
+        next.push(trimmed)
+      }
     }
     setValue(name, next, { shouldValidate: true })
     setDraft("")
@@ -93,10 +95,11 @@ export default function TagInput({
     addMany([draft, ...values])
   }
 
-  const remove = (value: string) => {
+  // removes by position, so only the clicked copy of a repeated value goes
+  const remove = (index: number) => {
     setValue(
       name,
-      tags.filter((t) => t !== value),
+      tags.filter((_, i) => i !== index),
       { shouldValidate: true },
     )
   }
@@ -112,7 +115,7 @@ export default function TagInput({
       }
       return
     } else if (e.key === "Backspace" && !draft && tags.length) {
-      remove(tags[tags.length - 1])
+      remove(tags.length - 1)
     }
   }
 
@@ -131,20 +134,29 @@ export default function TagInput({
             className,
           )}
         >
-          {tags.map((tag) => (
-            <Badge
-              key={tag}
-              className="h-5 cursor-pointer text-content-muted"
-              onClick={(e) => {
-                e.stopPropagation()
-                if (disabled) return
+          {tags.map((tag, index) => {
+            const invalid = isTagInvalid?.(index) ?? false
 
-                remove(tag)
-              }}
-            >
-              {tag} <span className="ml-1">&times;</span>
-            </Badge>
-          ))}
+            return (
+              <Badge
+                key={allowDuplicates ? `${index}:${tag}` : tag}
+                variant={invalid ? "destructive" : undefined}
+                aria-invalid={invalid || undefined}
+                className={cn(
+                  "h-5 cursor-pointer",
+                  !invalid && "text-content-muted",
+                )}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  if (disabled) return
+
+                  remove(index)
+                }}
+              >
+                {tag} <span className="ml-1">&times;</span>
+              </Badge>
+            )
+          })}
 
           <Input
             ref={inputRef}
