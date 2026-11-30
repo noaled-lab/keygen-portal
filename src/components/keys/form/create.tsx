@@ -135,6 +135,12 @@ export default function CreateKeyForm({
                       placeholder="Enter a key and press Enter..."
                       delimiters={["Enter", "Tab"]}
                       splitOnPaste
+                      onDuplicate={(key) =>
+                        form.setError("keys", {
+                          type: "manual",
+                          message: `Key already added: ${key}`,
+                        })
+                      }
                       autoFocus
                       className="font-mono"
                     />

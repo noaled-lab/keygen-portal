@@ -27,7 +27,6 @@ import { Key } from "@/types/keys"
 import { Policy } from "@/types/policies"
 
 import * as Keys from "@/components/keys"
-import * as Attribute from "@/components/attribute"
 import Can from "@/components/can"
 import Timestamp from "@/components/timestamp"
 import Pagination from "@/components/pagination"
@@ -52,11 +51,7 @@ export default function PolicyKeyPool({ policy }: PolicyKeyPoolProps) {
     isFetching,
     isError,
   } = useListPolicyKeys(policy.id, { cursor, pageSize: PAGE_SIZE })
-  const {
-    data: count,
-    isLoading: countLoading,
-    isError: countError,
-  } = useCountPolicyKeys(policy.id)
+  const { data: count } = useCountPolicyKeys(policy.id)
   const removeKey = useRemovePolicyKey(policy.id)
 
   const [creating, setCreating] = useState(false)
@@ -90,6 +85,13 @@ export default function PolicyKeyPool({ policy }: PolicyKeyPoolProps) {
     <>
       <CollapsibleCard
         title="Key pool"
+        subtitle={
+          count !== undefined && (
+            <Badge className="ml-2 min-h-5 min-w-5 text-sm text-content-muted">
+              {count}
+            </Badge>
+          )
+        }
         footer={
           <Can permission="key.create">
             <Button
@@ -103,21 +105,6 @@ export default function PolicyKeyPool({ policy }: PolicyKeyPoolProps) {
           </Can>
         }
       >
-        <Attribute.Field
-          variant="text"
-          label="Keys remaining"
-          tooltip="Each new license for this policy takes one key from the pool. Creating a license fails when the pool is empty."
-          value={
-            countError ? (
-              <Badge variant="destructive">ERROR</Badge>
-            ) : countLoading ? (
-              <Skeleton className="h-5 w-12 rounded-sm" />
-            ) : (
-              (count ?? "Unknown")
-            )
-          }
-        />
-
         <div className="space-y-3">
           {isError ? (
             <Badge variant="destructive">ERROR</Badge>

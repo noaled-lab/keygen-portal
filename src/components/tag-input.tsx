@@ -24,6 +24,8 @@ interface TagInputProps {
   delimiters?: string[]
   // split pasted text on newlines, whitespace and commas into separate tags
   splitOnPaste?: boolean
+  // called instead of silently ignoring a value that is already a tag
+  onDuplicate?: (value: string) => void
   disabled?: boolean
   autoFocus?: boolean
   className?: string
@@ -35,6 +37,7 @@ export default function TagInput({
   placeholder = "Add item...",
   delimiters = ["Enter", "Tab", ","],
   splitOnPaste = false,
+  onDuplicate,
   disabled,
   autoFocus,
   className,
@@ -61,7 +64,11 @@ export default function TagInput({
 
   const add = (value: string) => {
     const trimmed = value.trim()
-    if (!trimmed || tags.includes(trimmed)) return
+    if (!trimmed) return
+    if (tags.includes(trimmed)) {
+      onDuplicate?.(trimmed)
+      return
+    }
     setValue(name, [...tags, trimmed], { shouldValidate: true })
     setDraft("")
   }
