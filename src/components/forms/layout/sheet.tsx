@@ -50,7 +50,11 @@ export default function FormsContentSheet<T extends FieldValues = FieldValues>({
   const guard = useFormGuardContext()
 
   const [submitOnce, resetSubmitOnce] = useSubmitOnce(async () => {
+    let validated = false
+
     await form.handleSubmit(async (data) => {
+      validated = true
+
       try {
         await onSubmit(data as T)
         guard.close()
@@ -67,6 +71,10 @@ export default function FormsContentSheet<T extends FieldValues = FieldValues>({
         throw error
       }
     })()
+
+    // validation failed and nothing was sent, so let the corrected form
+    // submit again (handleSubmit below resets on a throw)
+    if (!validated) throw new Error("Form validation failed")
   })
 
   const handleAbandon = useCallback(() => {
